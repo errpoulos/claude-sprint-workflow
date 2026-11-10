@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Usage: preflight [<base-branch>]   — worker runs this in its worktree before /checkpoint.
+# Read-only (apart from whatever $LINT_CMD does). Exit 1 if any alarm fires.
+set -uo pipefail
+CFG=${CSW_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/claude-sprint-workflow/config.env}
+[ -f "$CFG" ] && . "$CFG"
+CUR=$(git branch --show-current)
+BASE=${1:-}
+# default base: the branch this worktree was cut from = nearest other local branch that is an ancestor
+if [ -z "$BASE" ]; then
+  best=
+  for b in $(git for-each-ref --format='%(refname:short)' refs/heads | grep -vx "$CUR"); do
+    git merge-base --is-ancestor "$b" HEAD 2>/dev/null || continue
+    n=$(git rev-list --count "$b"..HEAD)
+    if [ -z "$best" ] || [ "$n" -lt "$bestn" ]; then best=$b; bestn=$n; fi
+  done
+  BASE=${best:-${MAIN_BRANCH:-main}}
+fi
+rc=0
+echo "base: $BASE  branch: $CUR"
+echo "== branch contains base tip?"; git merge-base --is-ancestor "$BASE" HEAD && echo ok || { echo "ALARM branch is not based on $BASE"; rc=1; }
+echo "== diff size per file (alarm when a file changes > 400 lines)"
+git diff --numstat "$BASE"...HEAD | awk '{a=$1+$2; if(a>400){print "ALARM",$3,$1"+ "$2"-"; f=1}} END{exit f}' || rc=1
+echo "== line endings: files whose CRLF use flipped vs base"
+git diff --name-only -z --diff-filter=M "$BASE"...HEAD | while IFS= read -r -d '' f; do
+  old=$(git show "$BASE:$f" 2>/dev/null | grep -c $'\r$'); new=$(grep -c $'\r$' "$f" 2>/dev/null)
+  if { [ "$old" -gt 0 ] && [ "$new" -eq 0 ]; } || { [ "$old" -eq 0 ] && [ "$new" -gt 0 ]; }; then echo "ALARM EOL flipped: $f (CRLF lines $old -> $new)"; exit 1; fi
+done || rc=1
+echo "== untracked/staged files that should not ship (env files, keys)"
+if git status --short | grep -E '(^|/)\.env($|\.)|\.pem$|\.key$|credentials|secrets?\.'; then echo "ALARM sensitive path above (stage files by name)"; rc=1; else echo ok; fi
+if [ -n "${LINT_CMD:-}" ]; then
+  echo "== lint changed files: $LINT_CMD"
+  files=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD)
+  [ -n "$files" ] && { eval "$LINT_CMD" $files || { echo "ALARM lint failed"; rc=1; }; }
+else
+  echo "== lint: skipped (LINT_CMD empty)"
+fi
+echo "== brief result fields"
+echo "(manual) Result must state 'Browser-verified: yes|no (why)' and 'Roles checked' for UI changes"
+exit $rc

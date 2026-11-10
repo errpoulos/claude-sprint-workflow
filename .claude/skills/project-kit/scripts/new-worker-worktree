@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Usage: new-worker-worktree <KEY> <slug> [--repo-dir <project worktree>]
+# Run from (or point --repo-dir at) the project worktree. Creates $WORKSPACE_ROOT/<KEY>-<slug> on
+# branch <KEY>-<slug> based on the project branch, then makes it runnable with $WORKTREE_SETUP_CMD.
+set -euo pipefail
+# Config (written by the workflow-setup skill). WORKSPACE_ROOT defaults to the parent of the project worktree.
+CFG=${CSW_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/claude-sprint-workflow/config.env}
+[ -f "$CFG" ] && . "$CFG"
+KEY=${1:?usage: new-worker-worktree <KEY> <slug>}; SLUG=${2:?slug}; shift 2
+P=$(git rev-parse --show-toplevel)
+if [ "${1:-}" = "--repo-dir" ]; then P=$2; fi
+ROOT=${WORKSPACE_ROOT:-$(dirname "$P")}; ROOT=${ROOT/#\~/$HOME}
+W=$ROOT/$KEY-$SLUG; BR=$KEY-$SLUG
+BASE=$(git -C "$P" branch --show-current)
+case "$BASE" in "${MAIN_BRANCH:-main}"|main|master|trunk) echo "refuse: project worktree is on $BASE (work on a project branch)"; exit 1;; esac
+[ -e "$W" ] && { echo "refuse: $W exists"; exit 1; }
+git -C "$P" worktree add -b "$BR" "$W" "$BASE"
+# Kit/CLAUDE.local.md: copy without the STATUS import (workers read STATUS only when needed)
+[ -f "$P/CLAUDE.local.md" ] && grep -v '/STATUS.md$' "$P/CLAUDE.local.md" > "$W/CLAUDE.local.md"
+if [ -n "${WORKTREE_SETUP_CMD:-}" ]; then
+  echo "setup: $WORKTREE_SETUP_CMD"
+  ( cd "$W" && eval "$WORKTREE_SETUP_CMD" ) || echo "WARN worktree setup command failed: fix before starting a worker"
+else
+  echo "note: WORKTREE_SETUP_CMD is empty: dependencies and local env files were not set up"
+fi
+echo "worktree: $W (branch $BR, base $BASE)"
+if [ -n "${DEV_SERVER_CHECK_CMD:-}" ]; then
+  served=$( (cd "$P" && eval "$DEV_SERVER_CHECK_CMD") 2>/dev/null || true)
+  echo "dev server serves: ${served:-unknown}  (browser tests need it pointed at $W${DEV_SERVER_SWITCH_CMD:+: cd $W && $DEV_SERVER_SWITCH_CMD})"
+fi

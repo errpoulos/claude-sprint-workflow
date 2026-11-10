@@ -144,6 +144,40 @@ vault/
 
 ---
 
+## Bigger than a sprint: the coordinator workflow
+
+Some projects don't fit one epic worktree and one session: dozens of tickets, requirements that
+change mid-build, answers trickling in from several people for weeks. For those there is a second
+workflow in this repo, built on the same agents:
+
+- A **Project Knowledge Kit** — a handful of small files (`PROJECT`, `STATUS`, `DECISIONS`,
+  `QUESTIONS`, briefs, log) in their own git repo. Everything the project knows lives there, not
+  in chat.
+- A **coordinator** session that never writes application code. It routes requests, records every
+  new fact through `/intake`, writes one frozen **brief** per ticket, starts **worker agents** in
+  their own worktrees, relays decisions to them, reviews, merges, and keeps the Kit true.
+- Your choice of how workers run: Claude Code background subagents (nothing to install), tabs in
+  Herdr, or sessions you open by hand.
+
+| Command | What it does |
+|---------|-------------|
+| `/project-init <slug> [epic] [requirements doc]` | Create the Kit, convert the requirements doc, seed the first questions |
+| `/intake <file, ticket or text>` | Turn new facts into decisions/questions, with a conflict check against what was decided before |
+| `/brief PROJ-XXX` | Write the frozen work order for one ticket |
+| `/project-fix PROJ-XXX` | Fix a bug or QA return on the project branch |
+| `/checkpoint` | Close a session: result file, STATUS, log, commit |
+| `/where-are-we` | Read-only status in 25 lines or fewer |
+| `/reconcile` | Weekly drift check of the Kit against git and the tracker |
+| `/deploy-qa` | Merge the project branch into a long-lived QA branch and push |
+
+It is tracker-agnostic (Jira, Linear, GitHub Issues or none) and stack-agnostic: the first time
+you use it, the `workflow-setup` skill asks for the few things it cannot work out from your repo
+and saves them in `~/.config/claude-sprint-workflow/config.env`.
+
+**Guide: [docs/coordinator-workflow.md](docs/coordinator-workflow.md)**
+
+---
+
 ## Setup
 
 ### Prerequisites
