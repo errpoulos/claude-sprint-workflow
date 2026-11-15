@@ -5,7 +5,7 @@
 Fill these in before running any commands. Claude reads this file at the start of every session.
 
 ```
-PROJECT_KEY=MYAPP          # Your Jira project key (e.g., GC2, ABC, MYAPP)
+PROJECT_KEY=MYAPP          # Your Jira project key (e.g., ABC, MYAPP)
 REPO_PATH=~/repos/myapp    # Path to your main git repo
 VAULT_PATH=~/vault         # Path to your Obsidian vault (or any Markdown folder)
 JIRA_URL=https://your-org.atlassian.net
