@@ -13,7 +13,7 @@ description: |
   Use when running as the lead/coordinator of a multi-agent project, or when asked to "check on
   the other agents/tabs", "what's the status of <agent/ticket>", "let the other agents know",
   "spin up an agent for PROJ-123", "where are we", "log this decision", "update the status", or
-  similar.
+  similar. Standalone bugs outside a Kit project → the `bugfix-coordinator` skill instead.
 ---
 
 # Coordinator
@@ -30,8 +30,8 @@ Kit formats and read rules: **load the `project-kit` skill at session start** an
 - File missing, or `AGENT_RUNNER` absent → run the `workflow-setup` skill now (it asks the user
   which runner to use, among the other keys), then continue. Other keys this skill uses:
   `WORKSPACE_ROOT`, `KITS_DIR`, `MAIN_BRANCH`, `DEV_SERVER_CHECK_CMD`, `DEV_SERVER_SWITCH_CMD`,
-  `DEV_LOGIN`, `QA_BRANCH`, `TRACKER`, `MAX_WORKERS`. A key present but empty was skipped on
-  purpose: skip the step that needs it and say so.
+  `DEV_SLOT_UP_CMD`, `DEV_LOGIN`, `QA_BRANCH`, `TRACKER`, `MAX_WORKERS`. A key present but empty
+  was skipped on purpose: skip the step that needs it and say so.
 - Then read **exactly one** runner file next to this one and use it for every worker operation:
 
   | `AGENT_RUNNER` | Read | Workers are |
@@ -166,8 +166,9 @@ haven't mapped to that ticket.
 **Shared dev server?** If `DEV_SERVER_CHECK_CMD` is set, one dev server serves one worktree at a
 time: run one `verifier` at a time, and if it reports the server is on a different worktree, ask
 the user before switching it (`$DEV_SERVER_SWITCH_CMD`) — another worker may be mid-test. The
-STATUS "Lane holder" line says who has it. If the key is empty, each worktree runs its own server
-and verifiers can run side by side.
+STATUS "Lane holder" line says who has it. If `DEV_SLOT_UP_CMD` is set, each worktree can start its
+own stack instead: verifiers run side by side on their slots and the shared server is left alone.
+If `DEV_SERVER_CHECK_CMD` is empty, each worktree runs its own server and verifiers run side by side.
 
 **Default: review per branch, verify once on the integration branch.** When several workers finish
 in the same batch: code-review each branch (§12), send fixes back, merge all reviewed branches into

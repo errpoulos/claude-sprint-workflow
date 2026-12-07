@@ -28,6 +28,7 @@ in `.claude/commands/`, and the helper agents in `.claude/agents/`.
 | Coordinator | The lead session. Loads the `coordinator` skill | this page |
 | Workers | One per ticket, each in its own worktree and branch | this page |
 | Helper agents | `librarian` (Kit bookkeeping), `brd-analyst` (requirements doc → markdown + diff), `conflict-checker` (new fact vs. existing decisions), `scribe` (messy notes → items), `verifier` (browser checks), `pr-reviewer` (code review) | `.claude/agents/` |
+| Bugfix coordinator | A lighter lead for many standalone bugs at once: one Herdr tab + worktree + `/bugfix` worker per bug, no Kit | [below](#standalone-bugs-the-bugfix-coordinator) |
 | Config | Your paths, URLs, branch names and tool choices | `workflow-setup` skill |
 
 ## One-time setup
@@ -182,13 +183,34 @@ worktree, `/checkpoint`. `/intake`, `/where-are-we`, `/reconcile` and `/project-
 all work the same way. The only difference is that you, not a coordinator,
 write `STATUS` and `DECISIONS` (through those commands).
 
+## Standalone bugs: the bugfix coordinator
+
+Bugs that belong to no Kit project don't need briefs or a Kit. Start a session inside a Herdr
+workspace and load the `bugfix-coordinator` skill. It keeps no state file: every answer is rebuilt
+from `herdr`, `git worktree list`, `gh pr list` and the tracker.
+
+- **"bugfix PROJ-123"** → it makes `$WORKSPACE_ROOT/fix/PROJ-123` off `origin/$MAIN_BRANCH` (workers
+  never `git checkout` in the main checkout, so several can start at once), opens a tab labelled
+  with the ticket slug (`PROJ-123-fix-hours`), starts a worker, names its session with `/rename`
+  (Herdr copies the session title into the tab label), and hands it `/bugfix PROJ-123`.
+- The worker diagnoses, stops at **plan approval in its own tab**, then implements, verifies (on
+  its own dev stack if `DEV_SLOT_*` is set) and opens its own PR. `/bugfix` can also label the
+  ticket with the release that shipped the bug (`RELEASE_MERGE_PATTERN`).
+- **One watcher for the whole workspace** (`watch.sh`, run with the Monitor tool) reports every
+  worker that leaves `working` or gets blocked, unprompted. It replaces one `herdr agent wait` per
+  worker, which can miss stops. It keeps state between re-arms, so only real changes are reported.
+- **"list my PRs"**, **"status of PROJ-123"**, **"board"** → a ≤10-line table; **"clean up
+  PROJ-123"** → removes the tab, worktree and merged branch after one confirmation.
+
+No merging: each bug ends as its own PR to `$MAIN_BRANCH`.
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
 | A command stops and runs `workflow-setup` | A config key it needs is not in your config file yet. Answer once; it continues |
 | "No Kit" | The worktree has no `CLAUDE.local.md` import and no Kit under `$KITS_DIR`. Run `/project-init` |
-| Verifier says the dev server serves another worktree | Your dev server is shared. Switch it (`$DEV_SERVER_SWITCH_CMD` in the target worktree) — check first that no other worker is mid-test |
+| Verifier says the dev server serves another worktree | Your dev server is shared. Set the `DEV_SLOT_*` commands so each worktree can use its own stack, or switch it (`$DEV_SERVER_SWITCH_CMD` in the target worktree) — check first that no other worker is mid-test |
 | A new worktree does not run | `WORKTREE_SETUP_CMD` is empty or failed. Fix it, or set the worktree up by hand |
 | Coordinator can't start workers | Runner not available in this session. Use `manual` for now, or fix the runner |
 | A ticket stays `blocked-on-Q` | Its governing question is still open. Answer it through `/intake` |

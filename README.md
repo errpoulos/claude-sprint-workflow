@@ -169,6 +169,11 @@ workflow in this repo, built on the same agents:
 | `/where-are-we` | Read-only status in 25 lines or fewer |
 | `/reconcile` | Weekly drift check of the Kit against git and the tracker |
 | `/deploy-qa` | Merge the project branch into a long-lived QA branch and push |
+| `/bugfix PROJ-XXX` | Standalone bug: worktree off main → diagnose → plan approval → fix → verify → PR |
+
+For many standalone bugs at once there is a lighter lead, the **bugfix coordinator**: one Herdr
+tab, worktree and `/bugfix` worker per bug, one watcher that reports every worker that stops, and
+a live board of tabs and PRs. No Kit, no merging — each bug is its own PR.
 
 It is tracker-agnostic (Jira, Linear, GitHub Issues or none) and stack-agnostic: the first time
 you use it, the `workflow-setup` skill asks for the few things it cannot work out from your repo

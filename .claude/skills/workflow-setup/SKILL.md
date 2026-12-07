@@ -60,7 +60,8 @@ Working on several projects? Keep one file per project and point `CSW_CONFIG` at
 3. **Ask** the remaining keys in one batch. Show inferred values as the first option
    "(detected)". Always offer "skip — I don't use this" for the optional keys (`NEW_WORKTREE_CMD`,
    `WORKTREE_SETUP_CMD`, `BUILD_CMD`, `LINT_CMD`, `DEV_LOGIN`, `DEV_SERVER_CHECK_CMD`,
-   `DEV_SERVER_SWITCH_CMD`, `QA_BRANCH`, `QA_ENV_LABEL`, `NOTES_DIR`); a skipped key is written
+   `DEV_SERVER_SWITCH_CMD`, `DEV_SLOT_*`, `QA_BRANCH`, `QA_ENV_LABEL`, `RELEASE_MERGE_PATTERN`,
+   `NOTES_DIR`); a skipped key is written
    as empty and the steps that need it are skipped, with a line saying so.
 
    **`AGENT_RUNNER`** (how the coordinator runs worker agents) — always a question, with these options:
@@ -70,7 +71,8 @@ Working on several projects? Keep one file per project and point `CSW_CONFIG` at
 
    **Shared dev server** — ask once: "Does each worktree run its own dev server, or does one
    server serve one worktree at a time?" Own server → leave `DEV_SERVER_CHECK_CMD` and
-   `DEV_SERVER_SWITCH_CMD` empty. Shared → ask for both commands.
+   `DEV_SERVER_SWITCH_CMD` empty. Shared → ask for both commands, then ask whether a worktree can
+   also start its own stack ("slot") for parallel testing; yes → ask for the three `DEV_SLOT_*` commands.
 
 4. **Write** the file (create the folder; mode 600). Keep keys in `config.example.env` order, keep
    its comments, quote values that contain spaces. Show the final file content back.
