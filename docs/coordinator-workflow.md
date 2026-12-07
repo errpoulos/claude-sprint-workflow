@@ -51,6 +51,7 @@ that matter most:
 | `WORKTREE_SETUP_CMD` | What makes a fresh worktree runnable (install deps, copy local env files) |
 | `DEV_URL`, `DEV_LOGIN` | The local site agents test against, and how to sign in without secrets in chat |
 | `DEV_SERVER_CHECK_CMD`, `DEV_SERVER_SWITCH_CMD` | Only if one dev server serves one worktree at a time. Empty = each worktree runs its own |
+| `DEV_SLOT_UP_CMD`, `DEV_SLOT_URL_CMD`, `DEV_SLOT_LOGIN_CMD` | Optional, with a shared server: start a worktree's own dev stack, print its URL and a sign-in URL. Lets verifiers run side by side |
 | `TRACKER` | `jira`, `linear`, `github` or `none` |
 | `QA_BRANCH` | Branch whose push deploys to QA. Empty = no `/deploy-qa` |
 | `BROWSER_TOOL` | How agents drive a browser |

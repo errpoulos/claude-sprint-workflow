@@ -104,6 +104,16 @@ Four specialized agents with hard role boundaries:
 
 Separating these prevents the failure mode where a single agent "fixes" something, re-reads the code to verify, and declares success without actually testing behavior.
 
+The coordinator workflow (below) adds five helpers that keep bookkeeping and screenshots out of the lead session's context:
+
+| Agent | Does |
+|-------|------|
+| **verifier** | Checks acceptance items in the browser on the right worktree's dev stack; returns only the verdict |
+| **librarian** | Batched Knowledge Kit writes, format and size checks, migrations |
+| **brd-analyst** | Turns a requirements doc into cited markdown and diffs it against the last version |
+| **conflict-checker** | Compares a new fact or instruction against earlier decisions before work starts |
+| **scribe** | Turns a messy meeting note into atomic intake items |
+
 ---
 
 ## Vault structure
@@ -169,17 +179,31 @@ workflow in this repo, built on the same agents:
 | `/where-are-we` | Read-only status in 25 lines or fewer |
 | `/reconcile` | Weekly drift check of the Kit against git and the tracker |
 | `/deploy-qa` | Merge the project branch into a long-lived QA branch and push |
-| `/bugfix PROJ-XXX` | Standalone bug: worktree off main → diagnose → plan approval → fix → verify → PR |
-
-For many standalone bugs at once there is a lighter lead, the **bugfix coordinator**: one Herdr
-tab, worktree and `/bugfix` worker per bug, one watcher that reports every worker that stops, and
-a live board of tabs and PRs. No Kit, no merging — each bug is its own PR.
 
 It is tracker-agnostic (Jira, Linear, GitHub Issues or none) and stack-agnostic: the first time
 you use it, the `workflow-setup` skill asks for the few things it cannot work out from your repo
 and saves them in `~/.config/claude-sprint-workflow/config.env`.
 
+If your dev server is shared, set the optional `DEV_SLOT_*` commands and each worktree can start
+its own dev stack, so several verifiers test at once without switching the shared one.
+
 **Guide: [docs/coordinator-workflow.md](docs/coordinator-workflow.md)**
+
+---
+
+## Standalone bugs: `/bugfix` and the bugfix coordinator
+
+Bugs outside any sprint epic or Kit project get a lighter path.
+
+| Command / skill | What it does |
+|---------|-------------|
+| `/bugfix PROJ-XXX` | Worktree off main → diagnose → plan approval → fix → verify → PR. Can label the ticket with the release that shipped the bug (`RELEASE_MERGE_PATTERN`) |
+| `bugfix-coordinator` skill | Lead session for many bugs at once in a Herdr workspace: "bugfix PROJ-123" makes the worktree, opens a tab named after the ticket, starts a worker and hands it `/bugfix`. "list my PRs", "status of PROJ-123" and "board" are rebuilt live from Herdr, git and `gh` |
+
+The bugfix coordinator keeps no state file. One watcher script for the whole workspace reports
+every worker that stops or gets blocked, unprompted. No merging: each bug ends as its own PR.
+
+Details: [docs/coordinator-workflow.md](docs/coordinator-workflow.md#standalone-bugs-the-bugfix-coordinator)
 
 ---
 
@@ -192,6 +216,7 @@ and saves them in `~/.config/claude-sprint-workflow/config.env`.
 - Git (worktrees are standard git)
 - Python 3 (stdlib only — no dependencies)
 - [Obsidian](https://obsidian.md/) or any Markdown editor
+- Optional, for the `herdr` runner and the bugfix coordinator: [Herdr](https://herdr.dev) and `jq`
 
 ### Configure for your project
 
@@ -209,6 +234,11 @@ JIRA_URL=https://your-org.atlassian.net
 4. Edit `~/.claude/agents/coder.md` — add your stack's tech details, security rules, and build commands
 5. Edit `~/.claude/scripts/generate-todos.py` — set the three constants at the top (`VAULT`, `JIRA`, `KEY`)
 6. Run `/sprint-init` at the start of your next sprint
+
+For the coordinator, `/bugfix` and the bugfix coordinator, ask Claude to "set up the workflow" in a
+checkout of your project. The `workflow-setup` skill writes
+`~/.config/claude-sprint-workflow/config.env` (paths, URLs, branch names, tool choices — never
+secrets). Or skip it: the first command that needs a value asks for just that value.
 
 ### Adapting to other issue trackers
 
